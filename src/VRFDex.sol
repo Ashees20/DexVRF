@@ -148,6 +148,31 @@ contract VRFDex {
 
     bool internal locked;
 
+    event CreateLiquidityPool(
+        uint256 indexed mockEthTokens,
+        uint256 indexed mockUsdtTokens,
+        uint256 indexed constantProduct
+    );
+
+    event WhiteListingContract(
+        uint128 maxGasPrice,
+        uint128 maxGasLimit,
+        uint128 callBackGasPrice,
+        uint128 callBackGasLimit
+    );
+
+    event AddLiquidity(
+        uint256 indexed mockEthTokens,
+        uint256 indexed mockUsdtTokens,
+        uint256 indexed ProviderLPTokens
+    );
+
+    event RemoveLiquidity(
+        uint256 indexed mockEthTokens,
+        uint256 indexed mockUsdtTokens,
+        uint256 indexed ProviderLPTokens
+    );
+
     // modifier for preventing reentrancy
     modifier nonReentrant() {
         require(!locked, "Reentrancy");
@@ -243,14 +268,20 @@ contract VRFDex {
             address(this),
             mockUsdtAmount
         );
+
+        emit CreateLiquidityPool(
+            mockEthAmount,
+            mockUsdtAmount,
+            constantProduct()
+        );
     }
 
     /// @dev function to whitelist the dex contract
     function whiteListingContract(
         uint128 _maxGasPrice,
         uint128 _maxGasLimit,
-        uint128 _callbackGasPrice,
-        uint128 _callbackGasLimit
+        uint128 _callBackGasPrice,
+        uint128 _callBackGasLimit
     ) public {
         ISupraDepositContract(depositAddress).addClientToWhitelist(
             _maxGasPrice,
@@ -259,8 +290,15 @@ contract VRFDex {
 
         ISupraDepositContract(depositAddress).addContractToWhitelist(
             address(this),
-            _callbackGasPrice,
-            _callbackGasLimit
+            _callBackGasPrice,
+            _callBackGasLimit
+        );
+
+        emit WhiteListingContract(
+            _maxGasPrice,
+            _maxGasLimit,
+            _callBackGasPrice,
+            _callBackGasLimit
         );
     }
 
@@ -330,6 +368,12 @@ contract VRFDex {
             address(this),
             mockUsdtAmount
         );
+
+        emit AddLiquidity(
+            liquidityPoolDetails.ethBalance,
+            liquidityPoolDetails.usdtBalance,
+            lpBalance[msg.sender]
+        );
     }
 
     /// @dev function for liquidity providers to remove liquidity
@@ -357,6 +401,12 @@ contract VRFDex {
 
         mockEthTokenContract.transfer(msg.sender, ethShare);
         mockUsdtTokenContract.transfer(msg.sender, usdtShare);
+
+        emit RemoveLiquidity(
+            liquidityPoolDetails.ethBalance,
+            liquidityPoolDetails.usdtBalance,
+            lpBalance[msg.sender]
+        );
     }
 
     /*
